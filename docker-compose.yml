@@ -1,0 +1,48 @@
+version: '3.9'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-clinica
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: clinica
+      MYSQL_USER: clinica_user
+      MYSQL_PASSWORD: clinica_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql_data:/var/lib/mysql
+    networks:
+      - clinica-network
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: keycloak-clinica
+    command: start-dev
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8081:8080"
+    networks:
+      - clinica-network
+
+  backend:
+    build: ./backend
+    container_name: backend-clinica
+    depends_on:
+      - mysql
+      - keycloak
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/clinica
+      SPRING_DATASOURCE_USERNAME: clinica_user
+      SPRING_DATASOURCE_PASSWORD: clinica_pass
+    ports:
+      - "8080:8080"
+    networks:
+      - clinica-network
+
+networks:
+  clinica-network:
+    driver: bridge
